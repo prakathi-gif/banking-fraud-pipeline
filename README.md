@@ -1,117 +1,158 @@
 # Banking Fraud Detection Data Pipeline
 
-A Databricks pipeline for card transactions that is **deliberately given bad data and proves it can handle it**.
+**A Databricks pipeline that is deliberately given bad data, and proves it can handle it.**
 
-It loads monthly files, cleans and masks them, sends bad rows to quarantine with a reason, and raises fraud alerts from versioned rules.
+It loads monthly card transaction files, cleans and masks them, sends bad rows to quarantine with a reason, and raises fraud alerts from versioned rules.
 
-> **About the data:** the transactions are synthetic. They come from the Sparkov [Credit Card Transactions Fraud Detection Dataset](https://www.kaggle.com/datasets/kartik2112/fraud-detection) on Kaggle. The bad rows were added on purpose by this project. No real customers or cards are involved.
+`Databricks` `PySpark` `SQL` `Delta Lake` `Unity Catalog` `Auto Loader` `Structured Streaming` `Lakeflow Jobs` `GitHub Actions`
+
+> **The data is synthetic.** It comes from the [Sparkov credit card dataset](https://www.kaggle.com/datasets/kartik2112/fraud-detection) on Kaggle, and this project added the bad rows on purpose. No real customers or cards are involved.
+
+## Key results
+
+| What was tested | Result |
+|---|---|
+| Rows loaded | 1.87 million, from 26 files |
+| Invalid rows added / caught | 18,493 / **18,493** |
+| Duplicate rows added / removed | 18,542 / **18,542** |
+| Rows added when all the data was replayed | **0** |
+| Fraud rule precision on unseen months | **57.0%**, up from 9.0% |
+| Fraud rule recall on unseen months | **39.3%**, down from 54.5% |
+| File arrival to first alert, once the job is started | About 1 minute |
+
+![Dashboard with headline numbers, monthly transactions, bad rows handled and rule quality](docs/dashboard.png)
+
+*Joined from three screenshots of the same page.*
 
 ## Architecture
 
 ```mermaid
 flowchart LR
     K[Kaggle CSV files] --> G[Bad-data generator]
-    G -->|monthly files| L[(landing volume)]
-    G -->|counts of bad rows| O[(ops: logs and test results)]
-    L -->|Auto Loader| B[(bronze: raw rows)]
-    B -->|validate, mask, MERGE| S[(silver: clean rows)]
-    B -->|bad rows and reason| Q[(silver: quarantine)]
+    G -->|monthly files| L[(Landing: files)]
+    G -->|counts of bad rows| O[(Ops: logs and test results)]
+    L -->|Auto Loader| B[(Bronze: raw rows)]
+    B -->|validate, mask, MERGE| S[(Silver: clean rows)]
+    B -->|bad rows and reason| Q[(Silver: quarantine)]
     Q -.->|repaired rows sent as a new file| L
-    S --> A[(gold: fraud alerts)]
-    R[(gold: versioned rules)] --> A
-    S --> C[(gold: customers, merchants, daily summary)]
+    S --> A[(Gold: fraud alerts)]
+    R[(Gold: versioned rules)] --> A
+    S --> C[(Gold: customers, merchants, daily summary)]
     A --> D[Dashboard]
     C --> D
     O --> D
 ```
 
-**Tools:** Databricks Free Edition (serverless), PySpark, SQL, Delta Lake, Unity Catalog, Auto Loader, Structured Streaming, Lakeflow Jobs, GitHub Actions.
-
-## Results
-
-### Bad data
-
-| Problem added | Rows added | Rows caught |
-|---|---|---|
-| Missing card number | 5,663 | 5,663 |
-| Missing amount | 5,460 | 5,460 |
-| Negative amount | 7,370 | 7,370 |
-| Duplicate rows | 18,542 | 18,542 |
-
-The counts match for every file. Also tested:
-
-- **Late files:** 7,839 rows arrived in separate late files, and all were loaded.
-- **New column:** the Bronze load stops once when an unknown column appears, and the job retry then loads the file.
-- **Rerun:** sending all 1.87 million Bronze rows through Silver again added 0 rows.
-- **Repair:** 516 quarantined rows were repaired and sent through the pipeline again. All 516 reached Silver.
-
-### Fraud rules
-
-Limits were chosen on January 2019 to June 2020, then tested on July to December 2020.
-
-| Rules | Transactions flagged | Precision | Recall |
-|---|---|---|---|
-| Version 1: four starting guesses | 12,049 | 9.0% | 54.5% |
-| Version 2: amount of 650 or more, 22:00 to 03:59 | 1,377 | 57.0% | 39.3% |
-
-Version 2 raises far fewer false alarms but catches less fraud. The rules never read `is_fraud`. It is stored in a separate table and used only to choose and test limits.
-
-### Speed
-
-| Measure | Result |
+| Layer | What happens |
 |---|---|
-| Load one new month | 52 seconds |
-| Reload all 26 files | 72 seconds |
-| File arrival to first alert (5 one-day files) | 56 to 65 seconds |
+| **Landing** | Monthly files arrive, some with bad rows, late rows or a new column |
+| **Bronze** | Auto Loader loads only new files and keeps every row as it arrived, with the file name and load time |
+| **Silver** | Rows are checked and masked. Good rows are merged in, and bad rows go to quarantine with the reason |
+| **Gold** | Customer and merchant tables, a daily summary, and alerts that record which rule version raised them |
 
-The alert time includes starting the job, which was launched as soon as each file landed. With the daily schedule, a file could wait up to a day before that. The incremental load saves only 20 seconds here because much of the time appears to be fixed start-up work.
-
-### Dashboard
-
-![Dashboard with headline numbers, monthly transactions, bad rows handled and rule quality](docs/dashboard.png)
-
-*Joined from three screenshots of the same page.*
-
-### Scheduled job
+A Lakeflow job runs these steps in order and ends with a quality check, which fails the run if the tables do not add up.
 
 ![Two successful runs of the daily job, with all five tasks green](docs/job.png)
 
+## Handling bad data
+
+The generator logs exactly how many rows it damages, so the pipeline can be checked against known numbers. The counts match for every file.
+
+| Problem | Rows added | What the pipeline did |
+|---|---|---|
+| Missing card number | 5,663 | Quarantined all 5,663 |
+| Missing amount | 5,460 | Quarantined all 5,460 |
+| Negative amount | 7,370 | Quarantined all 7,370 |
+| Duplicate row | 18,542 | Removed all 18,542 extra copies |
+| Late rows | 7,839 | Loaded all 7,839 |
+| New column | 6 files | Added the column and loaded the files |
+
+**Repairing rows:** 516 quarantined rows were corrected and sent through the pipeline as a new file. All 516 reached Silver, and that month then had the same number of rows as the original data.
+
+## Fraud rules
+
+Limits were chosen on January 2019 to June 2020, then tested on July to December 2020.
+
+| Rules | Transactions flagged | Fraud caught (of 1,997) | Precision | Recall |
+|---|---|---|---|---|
+| Version 1: four starting guesses | 12,049 | 1,089 | 9.0% | 54.5% |
+| Version 2: 650 or more, between 22:00 and 03:59 | 1,377 | 785 | 57.0% | 39.3% |
+
+- **The trade-off:** version 2 cuts false alarms from 10,960 to 592, but catches less fraud.
+- **Why only one rule is left:** every combination of the four rules was tested on the earlier months. The other three added more false alarms than they were worth.
+- **No cheating:** the rules never read `is_fraud`. It sits in a separate table, used only to choose and test limits.
+
+## Design decisions
+
+| Decision | Reason |
+|---|---|
+| MERGE on `trans_num` | The same transaction can arrive twice, even in different files. The ID was first confirmed to be unique in the source data |
+| Quarantine instead of deleting | Bad rows can be explained, repaired and replayed |
+| Rules in a versioned table | A limit can change without changing code, and old alerts can still be explained |
+| Salted hash for card numbers | A customer's history still links together without showing the card number |
+| Averages that only look backwards | A rule must not use information from the future |
+| AvailableNow streaming | Processes what is new and then stops, which suits files that arrive in batches |
+
+## A problem worth sharing
+
+From July 2020 the files had a column the pipeline had never seen, and the Bronze job failed. Auto Loader stops on purpose in this case, so that it can save the new schema.
+
+My first version caught the error and restarted the stream. That loaded the data, but Databricks still marked the task as failed. I removed that code and let the job retry the task instead. In a repeat test, the first attempt stopped at the new column, and the second loaded all 86,719 rows once.
+
+## Speed
+
+| Measure | Time |
+|---|---|
+| Load one new month | 52 seconds |
+| Reload all 26 files | 72 seconds |
+| File arrival to first alert, five small files | 56 to 65 seconds |
+
+The incremental load saves only 20 seconds, because much of the time appears to be fixed start-up work. The alert time includes starting the job, but not waiting for the daily schedule.
+
 ## Limitations
 
-- In this synthetic data, fraud happens mostly at night, and every card with fewer than 20 transactions is entirely fraud. The first pattern helps the version 2 rule, so its results would probably be weaker on real data. The second was not used as a rule.
-- The pipeline runs in small batches. It is not real-time.
-- The generator creates only the problems listed above. Real files can be wrong in other ways.
-- Card numbers are hashed with a secret salt, and names, streets and full birth dates are removed. This is masking, not full anonymity.
-- Bronze keeps the original rows, so with real data access to it would have to be restricted.
+- **Synthetic patterns:** fraud in this data happens mostly at night, which helps the version 2 rule. Results on real data would probably be weaker.
+- **A pattern left out on purpose:** every card with fewer than 20 transactions is entirely fraud. That comes from how the data was made, so it is not used as a rule.
+- **Not real-time:** the pipeline runs in small batches.
+- **Known problems only:** the generator adds the problems listed above. Real files can be wrong in other ways.
+- **Masked, not anonymous:** names, streets and full birth dates are removed after Bronze. Bronze keeps the original rows, so with real data access to it would have to be restricted.
 
 ## Run it yourself
 
 1. Create a [Databricks Free Edition](https://www.databricks.com/learn/free-edition) account and import the `notebooks` folder.
-2. Run `01_setup`. Upload `fraudTrain.csv` and `fraudTest.csv` to `/Volumes/fraud_pipeline/landing/card_files/source`, then run `02_prepare_data`.
-3. Create a secret scope named `fraud_pipeline` with a key named `card_salt` that holds a long random value.
-4. Run `03_bad_data_generator` with the months to release, for example `2019_01,2019_02`.
-5. Run `05_bronze`, `06_silver`, `11_streaming_alerts`, `07_gold` and `12_quality_gate`, or create the job from `jobs/fraud_pipeline_daily.json` after setting your notebook path.
-6. To repeat the alert timing, give `13_measure_alert_time` the ID of a job that runs `05_bronze`, `06_silver` and `11_streaming_alerts` with `prefix` set to `stream_` and `folder` set to `stream_incoming`.
-7. Import `dashboard/fraud_pipeline.lvdash.json` as a dashboard. Some of its charts need the results from `08`, `09` and `10`.
+2. Run `01_setup`, then create the folder `/Volumes/fraud_pipeline/landing/card_files/source` and upload `fraudTrain.csv` and `fraudTest.csv` to it.
+3. Run `02_prepare_data`.
+4. Create a secret scope named `fraud_pipeline` with a key named `card_salt` that holds a long random value.
+5. Run `03_bad_data_generator` with the months to release, for example `2019_01,2019_02`.
+6. Run `05_bronze`, `06_silver`, `07_gold`, `11_streaming_alerts` and `12_quality_gate`. For later runs, create the job from `jobs/fraud_pipeline_daily.json` after setting your notebook path.
+7. Import `dashboard/fraud_pipeline.lvdash.json`. Some charts need the results of notebooks `08`, `09` and `10`.
+
+<details>
+<summary><b>What each notebook does</b></summary>
 
 | Notebook | Purpose |
 |---|---|
-| `01_setup` | Catalog, schemas and volumes |
-| `02_prepare_data`, `03_bad_data_generator` | Monthly batches, and bad rows with logged counts |
-| `04_explore_data` | Checks on the original data |
-| `05_bronze`, `06_silver`, `07_gold` | The main pipeline |
-| `08_choose_rules`, `09_evaluate_rules` | Choose and test the rule limits |
-| `10_reliability_tests` | Rerun, repair, added-vs-caught and speed tests |
-| `11_streaming_alerts`, `13_measure_alert_time` | Alerts for new rows, and the time from file to alert |
+| `01_setup` | Creates the catalog, schemas and volumes |
+| `02_prepare_data` | Splits the source data into monthly batches |
+| `03_bad_data_generator` | Adds bad rows and logs how many |
+| `04_explore_data` | Checks the original data |
+| `05_bronze` | Loads new files |
+| `06_silver` | Cleans, masks, quarantines and merges |
+| `07_gold` | Builds the business tables and alerts |
+| `08_choose_rules` | Chooses rule limits on the earlier months |
+| `09_evaluate_rules` | Tests the rules on the later months |
+| `10_reliability_tests` | Runs the rerun, repair and speed tests |
+| `11_streaming_alerts` | Raises alerts for new rows |
 | `12_quality_gate` | Fails the job if the tables do not add up |
+| `13_measure_alert_time` | Times file arrival to alert. Needs the ID of a job that runs `05`, `06` and `11` with `prefix` set to `stream_`, and `folder` set to `stream_incoming` for `05` |
+
+</details>
 
 ## Tests
 
-GitHub Actions runs the tests on every push. They check the validation reasons, the masking, the bad-data generator, and that the alert code never uses the fraud answers.
+The 33 tests check the validation reasons, the masking, the bad-data generator, and that the alert code never uses the fraud answers. GitHub Actions is set up to run them on every push. To run them locally, you need Java 17:
 
 ```
 pip install -r requirements-dev.txt
 pytest
 ```
-
-Running them locally needs Java 17.
