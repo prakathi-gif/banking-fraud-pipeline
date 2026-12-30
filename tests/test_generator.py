@@ -2,13 +2,23 @@ import pytest
 from conftest import load_functions
 
 
+class FakeSpark:
+    """Stands in for spark.read, so the tests need no files. Every month gets 20,000 rows."""
+
+    def __init__(self, spark):
+        self.rows = spark.range(20000).selectExpr("concat('t', id) AS trans_num", "'misc_net' AS category")
+        self.read = self
+
+    def option(self, *args):
+        return self
+
+    def csv(self, path):
+        return self.rows
+
+
 @pytest.fixture(scope="module")
-def pick_issues(spark, tmp_path_factory):
-    clean = tmp_path_factory.mktemp("clean")
-    for month in ["2019_01", "2019_06", "2020_07"]:
-        (spark.range(20000).selectExpr("concat('t', id) AS trans_num", "'misc_net' AS category")
-         .write.option("header", True).csv(str(clean / f"batch_month={month}")))
-    return load_functions("03_bad_data_generator.py", ["pick_issues"], spark=spark, clean=str(clean),
+def pick_issues(spark):
+    return load_functions("03_bad_data_generator.py", ["pick_issues"], spark=FakeSpark(spark), clean="unused",
                           LATE_MONTHS=["2019_06"], NEW_COLUMN_FROM="2020_07")["pick_issues"]
 
 

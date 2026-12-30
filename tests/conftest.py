@@ -16,7 +16,7 @@ def spark():
                .config("spark.sql.session.timeZone", "UTC")
                .config("spark.ui.enabled", "false").getOrCreate())
     # Databricks has a built-in secret() function. Here a fake one returns a test salt.
-    session.udf.register("secret", lambda scope, key: "test-salt")
+    session.sql("CREATE TEMPORARY FUNCTION secret(scope STRING, name STRING) RETURNS STRING RETURN 'test-salt'")
     yield session
     session.stop()
 

@@ -1,7 +1,6 @@
-from datetime import datetime
-
 import pytest
 from conftest import load_functions
+from pyspark.sql import functions as F
 
 GOOD = {
     "trans_num": "t1", "trans_date_trans_time": "2019-01-01 23:10:00", "cc_num": "4111111111111111",
@@ -19,8 +18,10 @@ def silver():
 
 def make(spark, **changes):
     row = {**GOOD, **changes}
-    schema = ", ".join(f"`{c}` STRING" for c in row) + ", file_arrived_at TIMESTAMP"
-    return spark.createDataFrame([(*row.values(), datetime(2026, 1, 1))], schema)
+    return spark.range(1).select(
+        *[F.lit(value).cast("string").alias(name) for name, value in row.items()],
+        F.current_timestamp().alias("file_arrived_at"),
+    )
 
 
 @pytest.mark.parametrize("changes, reason", [
