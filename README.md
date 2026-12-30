@@ -66,6 +66,12 @@ Version 2 raises far fewer false alarms but catches less fraud. The rules never 
 
 The alert time includes starting the job, which was launched as soon as each file landed. With the daily schedule, a file could wait up to a day before that. The incremental load saves only 20 seconds here because much of the time appears to be fixed start-up work.
 
+### Dashboard
+
+![Dashboard with headline numbers, monthly transactions, bad rows handled and rule quality](docs/dashboard.png)
+
+*Joined from three screenshots of the same page.*
+
 ### Scheduled job
 
 ![Two successful runs of the daily job, with all five tasks green](docs/job.png)
