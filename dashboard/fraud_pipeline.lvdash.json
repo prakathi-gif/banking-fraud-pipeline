@@ -4,6 +4,7 @@
       "name": "headline",
       "displayName": "headline",
       "queryLines": [
+        "-- Active rules: version 3\n",
         "SELECT\n",
         "  (SELECT count(*) FROM fraud_pipeline.silver.transactions) AS clean_transactions,\n",
         "  (SELECT count(*) FROM fraud_pipeline.gold.fraud_alerts a\n",
@@ -20,6 +21,7 @@
       "name": "monthly",
       "displayName": "monthly",
       "queryLines": [
+        "-- Active rules: version 3\n",
         "SELECT date_format(trans_date, 'yyyy-MM') AS month, sum(transactions) AS transactions,\n",
         "  sum(flagged_transactions) AS flagged\n",
         "FROM fraud_pipeline.gold.daily_summary GROUP BY 1 ORDER BY 1\n"
@@ -29,6 +31,7 @@
       "name": "bad_rows",
       "displayName": "bad_rows",
       "queryLines": [
+        "-- Active rules: version 3\n",
         "SELECT replace(issue, '_', ' ') AS issue, 'Added' AS stage, sum(added) AS row_count\n",
         "FROM fraud_pipeline.ops.added_vs_caught GROUP BY ALL\n",
         "UNION ALL\n",
@@ -40,6 +43,7 @@
       "name": "rule_quality",
       "displayName": "rule_quality",
       "queryLines": [
+        "-- Active rules: version 3\n",
         "SELECT concat('Version ', rule_version) AS version, 'Precision' AS measure, precision AS score\n",
         "FROM fraud_pipeline.ops.rule_test_results WHERE period = 'test' AND rule_id = 'ALL RULES'\n",
         "UNION ALL\n",
@@ -51,6 +55,7 @@
       "name": "latest_alerts",
       "displayName": "latest_alerts",
       "queryLines": [
+        "-- Active rules: version 3\n",
         "SELECT a.trans_ts, concat('****', c.card_last4) AS card, a.merchant, a.amount,\n",
         "  concat(a.rule_id, ' v', a.rule_version) AS rule\n",
         "FROM fraud_pipeline.gold.fraud_alerts a\n",
@@ -71,7 +76,6 @@
             "name": "intro",
             "multilineTextboxSpec": {
               "lines": [
-                "## Banking fraud detection pipeline\n",
                 "Synthetic card data (Sparkov, Kaggle), January 2019 to December 2020. Bad rows were added on purpose to test the pipeline."
               ]
             }

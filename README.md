@@ -18,11 +18,11 @@ It loads monthly card transaction files, cleans and masks them, sends bad rows t
 | Rows added when all the data was replayed | **0** |
 | Fraud rule precision on later months | **49.0%**, up from 9.0% |
 | Fraud rule recall on later months | **55.6%**, up from 54.5% |
-| File arrival to first alert, once the job is started | About 1 minute |
+| File arrival to first alert, with the job starting by itself | Under 2 minutes |
 
-![Dashboard with headline numbers, monthly transactions, bad rows handled and rule quality](docs/dashboard.png)
+![Dashboard with headline numbers, monthly transactions, bad rows handled, rule quality and the latest alerts](docs/dashboard.png)
 
-*Joined from three screenshots of the same page, taken when version 2 of the rules was active.*
+*Joined from four screenshots of the same page. One transaction can raise more than one alert.*
 
 ## Architecture
 
@@ -53,6 +53,8 @@ flowchart LR
 A Lakeflow job starts by itself when a file arrives, runs these steps in order, and ends with a quality check that fails the run if the tables do not add up.
 
 ![Two successful runs of the job, with all five tasks green](docs/job.png)
+
+*Taken when the job was named `fraud_pipeline_daily`, before the file trigger was added.*
 
 ## Handling bad data
 
@@ -125,15 +127,15 @@ My first version caught the error and restarted the stream. That loaded the data
 |---|---|
 | Load one new month | 52 seconds |
 | Reload all 26 files | 72 seconds |
-| File arrival to first alert, five small files | 56 to 65 seconds |
+| File arrival to first alert, five small files | 104 to 114 seconds |
 
-The incremental load saves only 20 seconds, because much of the time appears to be fixed start-up work. The alert time was measured by starting the job as soon as each file landed. It does not include the time the file trigger needs to notice a file.
+The incremental load saves only 20 seconds, because much of the time appears to be fixed start-up work. The alert time covers noticing the file, starting the job and running it. When the job was started directly instead of by the file trigger, alerts took 56 to 65 seconds.
 
 ## Limitations
 
 - **Synthetic data:** fraud here happens mostly at night, and both active rules depend on that. Results on real data would probably be weaker. The scores do not depend on another odd pattern, cards with under 20 transactions that are 100% fraud: without those cards, version 3 still has 46.7% precision and 54.9% recall.
 - **Missed fraud:** the rules still miss about 4 in 10 frauds, and about half of the flagged transactions are false alarms.
-- **Small batches, not real-time:** alerts take about a minute, not milliseconds.
+- **Small batches, not real-time:** alerts take almost two minutes, not milliseconds.
 - **Bad data nobody has thought of:** 11 kinds of bad values and copies have been tested, but real files can always be wrong in new ways.
 - **Raw data is kept:** Bronze holds the original rows so that they can be reprocessed. Only the owner has been given access, but a real bank would also need audit logs and a deletion policy.
 
