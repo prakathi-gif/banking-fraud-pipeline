@@ -97,11 +97,9 @@ Limits were chosen on January 2019 to June 2020, then tested on July to December
 | Version 2: 650 or more, between 22:00 and 03:59 | 1,377 | 785 | 57.0% | 39.3% |
 | **Version 3: version 2, plus a limit for each category** | 2,266 | 1,111 | **49.0%** | **55.6%** |
 
-- **Why version 3:** a single limit of 650 misses fraud in categories where normal amounts are small, such as groceries. The new rule flags a night transaction of at least 300 that is also at least 1.35 times the level 95% of that category stayed under in the previous month.
-- **The trade-off:** version 3 catches 326 more frauds than version 2, for 563 more false alarms.
-- **How rules were chosen:** every combination was tested on the earlier months, and the best F1 score won.
-- **No cheating:** the rules never read `is_fraud`. It sits in a separate table, used only to choose and test limits.
-- **One caution:** the idea for version 3 came after seeing version 2's test results. Its limits still came only from the earlier months.
+- **Why version 3:** one fixed limit misses fraud in categories with small amounts, such as groceries. Version 3 also compares each night transaction of 300 or more with the normal level for its category in the previous month.
+- **The trade-off:** it catches 326 more frauds than version 2, for 563 more false alarms.
+- **Fair testing:** limits came only from the earlier months, and the rules never read `is_fraud`. The idea for version 3 came after seeing version 2's test results.
 
 ## Design decisions
 
@@ -115,11 +113,11 @@ Limits were chosen on January 2019 to June 2020, then tested on July to December
 | Conflicting copies go to quarantine | An exact copy can be skipped safely. The same ID with a different amount needs a person to look at it |
 | AvailableNow streaming | Processes what is new and then stops, which suits files that arrive in batches |
 
-## A problem worth sharing
+## A problem I solved
 
-From July 2020 the files had a column the pipeline had never seen, and the Bronze job failed. Auto Loader stops on purpose in this case, so that it can save the new schema.
+From July 2020 the files had a new column, and the Bronze job failed. Auto Loader stops on purpose in this case, so that it can save the new schema.
 
-My first version caught the error and restarted the stream. That loaded the data, but Databricks still marked the task as failed. I removed that code and let the job retry the task instead. In a repeat test, the first attempt stopped at the new column, and the second loaded all 86,719 rows once.
+My first fix caught the error and restarted the stream. The data loaded, but Databricks still marked the task as failed. I replaced it with a job retry: in a repeat test, the first attempt stopped at the new column, and the second loaded all 86,719 rows once.
 
 ## Speed
 
@@ -129,18 +127,18 @@ My first version caught the error and restarted the stream. That loaded the data
 | Reload all 26 files | 72 seconds |
 | File arrival to first alert, five small files | 104 to 114 seconds |
 
-The incremental load saves only 20 seconds, because much of the time appears to be fixed start-up work. The alert time covers noticing the file, starting the job and running it. When the job was started directly instead of by the file trigger, alerts took 56 to 65 seconds.
+The incremental load saves 20 seconds, because much of the time appears to be fixed start-up work. The alert time covers noticing the file, starting the job and running it.
 
-## Scope and next steps
+## Next steps
 
-| Current scope | Next step |
-|---|---|
-| Synthetic data, where fraud happens mostly at night. Both active rules rely on that | Set the rule limits again on real data |
-| Rules catch 55.6% of fraud, and about half of the flagged transactions are false alarms | Add rules for daytime fraud |
-| Small batches, with alerts in under 2 minutes | Use an always-on stream if alerts are needed within seconds |
-| Bronze keeps the original rows, and only the owner has been given access | Add audit logs and a deletion policy |
+- Set the rule limits again on real data. In this synthetic data, fraud happens mostly at night, and the active rules rely on that.
+- Add rules for daytime fraud, to catch more than the current 55.6%.
+- Use an always-on stream if alerts are needed within seconds instead of minutes.
 
 ## Run it yourself
+
+<details>
+<summary><b>Setup steps</b></summary>
 
 1. Create a [Databricks Free Edition](https://www.databricks.com/learn/free-edition) account and import the `notebooks` folder.
 2. Run `01_setup`, then create the folder `/Volumes/fraud_pipeline/landing/card_files/source` and upload `fraudTrain.csv` and `fraudTest.csv` to it.
@@ -149,6 +147,8 @@ The incremental load saves only 20 seconds, because much of the time appears to 
 5. Run `03_bad_data_generator` with the months to release, for example `2019_01,2019_02`.
 6. Run `05_bronze`, `06_silver`, `07_gold`, `11_streaming_alerts` and `12_quality_gate`. To make this automatic, create the job from `jobs/fraud_pipeline.json` after setting your notebook path.
 7. Import `dashboard/fraud_pipeline.lvdash.json`. Some charts need the results of notebooks `08`, `09` and `10`.
+
+</details>
 
 <details>
 <summary><b>What each notebook does</b></summary>
