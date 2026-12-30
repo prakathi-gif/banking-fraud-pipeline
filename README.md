@@ -131,13 +131,14 @@ My first version caught the error and restarted the stream. That loaded the data
 
 The incremental load saves only 20 seconds, because much of the time appears to be fixed start-up work. The alert time covers noticing the file, starting the job and running it. When the job was started directly instead of by the file trigger, alerts took 56 to 65 seconds.
 
-## Limitations
+## Scope and next steps
 
-- **Synthetic data:** fraud here happens mostly at night, and both active rules depend on that. Results on real data would probably be weaker. The scores do not depend on another odd pattern, cards with under 20 transactions that are 100% fraud: without those cards, version 3 still has 46.7% precision and 54.9% recall.
-- **Missed fraud:** the rules still miss about 4 in 10 frauds, and about half of the flagged transactions are false alarms.
-- **Small batches, not real-time:** alerts take almost two minutes, not milliseconds.
-- **Bad data nobody has thought of:** 11 kinds of bad values and copies have been tested, but real files can always be wrong in new ways.
-- **Raw data is kept:** Bronze holds the original rows so that they can be reprocessed. Only the owner has been given access, but a real bank would also need audit logs and a deletion policy.
+| Current scope | Next step |
+|---|---|
+| Synthetic data, where fraud happens mostly at night. Both active rules rely on that | Set the rule limits again on real data |
+| Rules catch 55.6% of fraud, and about half of the flagged transactions are false alarms | Add rules for daytime fraud |
+| Small batches, with alerts in under 2 minutes | Use an always-on stream if alerts are needed within seconds |
+| Bronze keeps the original rows, and only the owner has been given access | Add audit logs and a deletion policy |
 
 ## Run it yourself
 
