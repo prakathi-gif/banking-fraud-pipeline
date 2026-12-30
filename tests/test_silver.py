@@ -13,7 +13,7 @@ GOOD = {
 
 @pytest.fixture(scope="module")
 def silver():
-    return load_functions("06_silver.py", ["blank", "add_checks", "clean_and_mask"])
+    return load_functions("06_silver.py", ["blank", "add_checks", "clean_and_mask", "find_conflicts"])
 
 
 def make(spark, **changes):
@@ -28,11 +28,13 @@ def make(spark, **changes):
     ({}, ""),
     ({"cc_num": None}, "missing_card"),
     ({"cc_num": "  "}, "missing_card"),
+    ({"cc_num": "1234"}, "invalid_card"),
     ({"amt": None}, "missing_amount"),
     ({"amt": "abc"}, "invalid_amount"),
     ({"amt": "-25.50"}, "negative_amount"),
     ({"amt": "0"}, "zero_amount"),
     ({"trans_date_trans_time": "not a date"}, "invalid_time"),
+    ({"trans_date_trans_time": "2099-01-01 10:00:00"}, "implausible_time"),
     ({"trans_num": None}, "missing_trans_num"),
     ({"merchant": None}, "missing_merchant_or_category"),
     ({"cc_num": None, "amt": "-1"}, "missing_card, negative_amount"),
@@ -69,3 +71,14 @@ def test_new_column_is_optional(spark, silver):
     new = silver["clean_and_mask"](silver["add_checks"](make(spark, channel="online"))).first()
     assert old["channel"] is None
     assert new["channel"] == "online"
+
+
+@pytest.mark.parametrize("changes, conflicts", [
+    ({}, 0),                      # exact copy: nothing to review
+    ({"amt": "35.50"}, 1),        # same ID, different amount
+    ({"trans_num": "t2"}, 0),     # different transaction
+])
+def test_changed_copies_are_found(spark, silver, changes, conflicts):
+    stored = silver["clean_and_mask"](silver["add_checks"](make(spark)))
+    new = silver["add_checks"](make(spark, **changes))
+    assert silver["find_conflicts"](new, stored).count() == conflicts

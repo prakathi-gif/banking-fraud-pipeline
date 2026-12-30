@@ -10,9 +10,9 @@
         "     JOIN fraud_pipeline.gold.fraud_rules r USING (rule_id, rule_version) WHERE r.is_active) AS active_alerts,\n",
         "  (SELECT count(*) FROM fraud_pipeline.silver.quarantine WHERE status = 'open') AS open_quarantine,\n",
         "  (SELECT precision FROM fraud_pipeline.ops.rule_test_results\n",
-        "     WHERE period = 'test' AND rule_version = 2 AND rule_id = 'ALL RULES') AS test_precision,\n",
+        "     WHERE period = 'test' AND rule_version = 3 AND rule_id = 'ALL RULES') AS test_precision,\n",
         "  (SELECT recall FROM fraud_pipeline.ops.rule_test_results\n",
-        "     WHERE period = 'test' AND rule_version = 2 AND rule_id = 'ALL RULES') AS test_recall,\n",
+        "     WHERE period = 'test' AND rule_version = 3 AND rule_id = 'ALL RULES') AS test_recall,\n",
         "  (SELECT count_if(passed) / count(passed) FROM fraud_pipeline.ops.reliability_results) AS tests_passed\n"
       ]
     },
@@ -628,7 +628,7 @@
                 "showTitle": true,
                 "title": "Rule quality on unseen months",
                 "showDescription": true,
-                "description": "Version 1: four starting guesses. Version 2: chosen on earlier months."
+                "description": "Version 1: starting guesses. Version 2: one limit. Version 3 adds limits per category."
               }
             }
           },

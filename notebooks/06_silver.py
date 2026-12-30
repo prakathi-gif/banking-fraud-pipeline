@@ -52,11 +52,13 @@ def add_checks(df):
           .withColumn("reason", F.concat_ws(", ",
               F.when(blank("trans_num"), "missing_trans_num"),
               F.when(blank("cc_num"), "missing_card"),
+              F.when(~blank("cc_num") & ~F.trim("cc_num").rlike("^[0-9]{11,19}$"), "invalid_card"),
               F.when(blank("amt"), "missing_amount"),
               F.when(~blank("amt") & F.col("amount").isNull(), "invalid_amount"),
               F.when(F.col("amount") < 0, "negative_amount"),
               F.when(F.col("amount") == 0, "zero_amount"),
               F.when(F.col("trans_ts").isNull(), "invalid_time"),
+              F.when((F.col("trans_ts") > F.col("file_arrived_at")) | (F.col("trans_ts") < "2000-01-01"), "implausible_time"),
               F.when(blank("merchant") | blank("category"), "missing_merchant_or_category"),
           ))
     )
@@ -95,20 +97,37 @@ def insert_new(session, df, table, keys):
     return session.table(table).count() - before
 
 
-def process_batch(df, batch_id, run_type="new_files"):
-    session = df.sparkSession
+def to_quarantine(df):
+    """Keep what is needed to find and repair a bad row. The full row stays in Bronze."""
     raw_cols = ["trans_num", "trans_date_trans_time", "cc_num", "amt", "merchant", "category"]
-    checked = add_checks(df)
-
-    bad = (
-        checked.filter("reason <> ''")
-        .withColumn("row_key", F.sha2(F.concat(F.expr("secret('fraud_pipeline', 'card_salt')"),
+    return (
+        df.withColumn("row_key", F.sha2(F.concat(F.expr("secret('fraud_pipeline', 'card_salt')"),
                                                F.to_json(F.struct(*raw_cols))), 256))
         .select("row_key", "trans_num", "reason",
                 F.col("trans_date_trans_time").alias("trans_time_raw"), F.col("amt").alias("amount_raw"),
                 "source_file", F.lit("open").alias("status"), F.current_timestamp().alias("quarantined_at"))
         .dropDuplicates(["row_key", "source_file"])
     )
+
+
+def find_conflicts(valid, silver_df):
+    """Valid rows whose ID is already in Silver with a different amount, time or card."""
+    stored = silver_df.select("trans_num", F.col("amount").alias("s_amount"),
+                              F.col("trans_ts").alias("s_ts"), F.col("card_last4").alias("s_last4"))
+    return (
+        valid.join(stored, "trans_num")
+        .filter((F.col("amount") != F.col("s_amount")) | (F.col("trans_ts") != F.col("s_ts"))
+                | (F.substring(F.trim("cc_num"), -4, 4) != F.col("s_last4")))
+        .drop("s_amount", "s_ts", "s_last4")
+        .withColumn("reason", F.lit("conflicting_duplicate"))
+    )
+
+
+def process_batch(df, batch_id, run_type="new_files"):
+    session = df.sparkSession
+    checked = add_checks(df)
+
+    bad = to_quarantine(checked.filter("reason <> ''"))
     n_bad = checked.filter("reason <> ''").count()
     insert_new(session, bad, quarantine, ["row_key", "source_file"])
 
@@ -120,6 +139,12 @@ def process_batch(df, batch_id, run_type="new_files"):
     rows_in = df.count()
     insert_new(session, good, labels, ["trans_num"])
     inserted = insert_new(session, good, silver, ["trans_num"])
+
+    # An exact copy is skipped. A copy with different details needs a person to look at it.
+    conflicts = to_quarantine(find_conflicts(checked.filter("reason = ''"), session.table(silver)))
+    n_conflicts = conflicts.count()
+    insert_new(session, conflicts, quarantine, ["row_key", "source_file"])
+    n_bad += n_conflicts
 
     session.sql(f"""INSERT INTO {run_log} VALUES ('{run_type}', {batch_id}, {rows_in}, {n_bad},
                     {inserted}, {rows_in - n_bad - inserted}, current_timestamp())""").collect()
@@ -141,7 +166,7 @@ load_silver()
 
 # If a corrected version of a quarantined row has now reached Silver, mark it as fixed
 spark.sql(f"""UPDATE {quarantine} SET status = 'fixed'
-              WHERE status = 'open' AND trans_num IN (SELECT trans_num FROM {silver})""")
+              WHERE status = 'open' AND reason <> 'conflicting_duplicate' AND trans_num IN (SELECT trans_num FROM {silver})""")
 
 # COMMAND ----------
 

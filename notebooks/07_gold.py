@@ -38,17 +38,31 @@ WHEN NOT MATCHED THEN INSERT
 
 # COMMAND ----------
 
+# The amount that 95% of transactions stay under, per category and month.
+# Rule R5 uses the month before the transaction, so it never looks ahead.
+spark.sql(f"""
+CREATE OR REPLACE TABLE fraud_pipeline.gold.category_monthly AS
+SELECT category, date_trunc('MONTH', trans_ts) AS month,
+  percentile_approx(amount, 0.95) AS p95_amount
+FROM {silver} GROUP BY ALL
+""")
+
+# COMMAND ----------
+
 # Facts about each transaction, using only what was known at that moment.
 # The windows look backwards only, so no future data leaks into a rule.
 spark.sql(f"""
 CREATE OR REPLACE TABLE {features} AS
 SELECT
-  trans_num, trans_ts, card_id, merchant, category, amount, file_arrived_at,
+  t.trans_num, t.trans_ts, t.card_id, t.merchant, t.category, t.amount, t.file_arrived_at,
+  c.p95_amount AS category_p95_last_month,
   hour(trans_ts) AS trans_hour,
   avg(amount) OVER last_30_days AS avg_amount_30d,
   count(*)    OVER last_30_days AS trans_count_30d,
   count(*)    OVER last_hour    AS trans_count_1h
-FROM {silver}
+FROM {silver} t
+LEFT JOIN fraud_pipeline.gold.category_monthly c
+  ON c.category = t.category AND c.month = add_months(date_trunc('MONTH', t.trans_ts), -1)
 WINDOW
   last_30_days AS (PARTITION BY card_id ORDER BY unix_timestamp(trans_ts)
                    RANGE BETWEEN 2592000 PRECEDING AND 1 PRECEDING),
@@ -75,6 +89,8 @@ USING (
                    AND f.amount >= r.threshold * f.avg_amount_30d
     WHEN 'R3' THEN f.trans_count_1h >= r.threshold
     WHEN 'R4' THEN (f.trans_hour >= 22 OR f.trans_hour < 4) AND f.amount >= r.threshold
+    WHEN 'R5' THEN (f.trans_hour >= 22 OR f.trans_hour < 4) AND f.amount >= r.min_amount
+                   AND f.amount >= r.threshold * f.category_p95_last_month
     ELSE false END
 ) s
 ON t.trans_num = s.trans_num AND t.rule_id = s.rule_id AND t.rule_version = s.rule_version

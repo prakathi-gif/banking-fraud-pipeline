@@ -10,7 +10,8 @@ WITH b AS (SELECT count(*) AS n, count(DISTINCT trans_num) AS ids FROM fraud_pip
 s AS (SELECT count(*) AS n, count(DISTINCT trans_num) AS ids,
              count_if(card_id IS NULL OR amount <= 0 OR trans_ts IS NULL) AS invalid
       FROM fraud_pipeline.silver.transactions),
-q AS (SELECT count(DISTINCT trans_num) AS n FROM fraud_pipeline.silver.quarantine WHERE status = 'open'),
+q AS (SELECT count(DISTINCT trans_num) AS n FROM fraud_pipeline.silver.quarantine
+      WHERE status = 'open' AND reason <> 'conflicting_duplicate'),
 g AS (SELECT sum(transactions) AS n FROM fraud_pipeline.gold.customers),
 a AS (SELECT count(*) AS n, count(DISTINCT trans_num, rule_id, rule_version) AS ids FROM fraud_pipeline.gold.fraud_alerts)
 SELECT 'Every Bronze transaction is in Silver or open quarantine' AS check_name, b.ids - s.n - q.n AS problems FROM b, s, q

@@ -45,3 +45,21 @@ UNION ALL SELECT 'all other hours', count(*), sum(is_fraud), round(avg(is_fraud)
 UNION ALL SELECT 'amount above 1400', count(*), sum(is_fraud), round(avg(is_fraud), 4) FROM tx WHERE amount > 1400
 """)
 display(spark.table("fraud_pipeline.ops.rule_sanity_checks"))
+
+# COMMAND ----------
+
+# Test period again, without the short-history cards that are 100% fraud.
+# If the scores stay close, the rules do not depend on that odd pattern.
+spark.sql("""
+CREATE OR REPLACE TABLE fraud_pipeline.ops.rule_test_without_short_cards AS
+WITH tx AS (
+  SELECT f.trans_num, f.trans_ts, l.is_fraud, count(*) OVER (PARTITION BY f.card_id) AS card_total
+  FROM fraud_pipeline.gold.transaction_features f JOIN fraud_pipeline.silver.fraud_labels l USING (trans_num)),
+kept AS (SELECT * FROM tx WHERE trans_ts >= '2020-07-01' AND card_total >= 20),
+flagged AS (SELECT DISTINCT trans_num, rule_version FROM fraud_pipeline.gold.fraud_alerts)
+SELECT f.rule_version, count(*) AS flagged, sum(k.is_fraud) AS fraud_caught,
+  (SELECT sum(is_fraud) FROM kept) AS total_fraud,
+  round(sum(k.is_fraud) / count(*), 4) AS precision,
+  round(sum(k.is_fraud) / (SELECT sum(is_fraud) FROM kept), 4) AS recall
+FROM flagged f JOIN kept k USING (trans_num) GROUP BY f.rule_version""")
+display(spark.table("fraud_pipeline.ops.rule_test_without_short_cards").orderBy("rule_version"))

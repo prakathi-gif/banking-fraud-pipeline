@@ -1,5 +1,5 @@
 {
-  "name": "fraud_pipeline_daily",
+  "name": "fraud_pipeline",
   "max_concurrent_runs": 1,
   "tasks": [
     {
@@ -73,9 +73,10 @@
       ]
     }
   ],
-  "schedule": {
-    "quartz_cron_expression": "0 0 6 * * ?",
-    "timezone_id": "Asia/Kolkata",
-    "pause_status": "PAUSED"
+  "trigger": {
+    "pause_status": "UNPAUSED",
+    "file_arrival": {
+      "url": "/Volumes/fraud_pipeline/landing/card_files/incoming/"
+    }
   }
 }
