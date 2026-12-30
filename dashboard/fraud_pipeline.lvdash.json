@@ -1,0 +1,719 @@
+{
+  "datasets": [
+    {
+      "name": "headline",
+      "displayName": "headline",
+      "queryLines": [
+        "SELECT\n",
+        "  (SELECT count(*) FROM fraud_pipeline.silver.transactions) AS clean_transactions,\n",
+        "  (SELECT count(*) FROM fraud_pipeline.gold.fraud_alerts a\n",
+        "     JOIN fraud_pipeline.gold.fraud_rules r USING (rule_id, rule_version) WHERE r.is_active) AS active_alerts,\n",
+        "  (SELECT count(*) FROM fraud_pipeline.silver.quarantine WHERE status = 'open') AS open_quarantine,\n",
+        "  (SELECT precision FROM fraud_pipeline.ops.rule_test_results\n",
+        "     WHERE period = 'test' AND rule_version = 2 AND rule_id = 'ALL RULES') AS test_precision,\n",
+        "  (SELECT recall FROM fraud_pipeline.ops.rule_test_results\n",
+        "     WHERE period = 'test' AND rule_version = 2 AND rule_id = 'ALL RULES') AS test_recall,\n",
+        "  (SELECT count_if(passed) / count(passed) FROM fraud_pipeline.ops.reliability_results) AS tests_passed\n"
+      ]
+    },
+    {
+      "name": "monthly",
+      "displayName": "monthly",
+      "queryLines": [
+        "SELECT date_format(trans_date, 'yyyy-MM') AS month, sum(transactions) AS transactions,\n",
+        "  sum(flagged_transactions) AS flagged\n",
+        "FROM fraud_pipeline.gold.daily_summary GROUP BY 1 ORDER BY 1\n"
+      ]
+    },
+    {
+      "name": "bad_rows",
+      "displayName": "bad_rows",
+      "queryLines": [
+        "SELECT replace(issue, '_', ' ') AS issue, 'Added' AS stage, sum(added) AS row_count\n",
+        "FROM fraud_pipeline.ops.added_vs_caught GROUP BY ALL\n",
+        "UNION ALL\n",
+        "SELECT replace(issue, '_', ' '), 'Handled', sum(caught)\n",
+        "FROM fraud_pipeline.ops.added_vs_caught GROUP BY ALL\n"
+      ]
+    },
+    {
+      "name": "rule_quality",
+      "displayName": "rule_quality",
+      "queryLines": [
+        "SELECT concat('Version ', rule_version) AS version, 'Precision' AS measure, precision AS score\n",
+        "FROM fraud_pipeline.ops.rule_test_results WHERE period = 'test' AND rule_id = 'ALL RULES'\n",
+        "UNION ALL\n",
+        "SELECT concat('Version ', rule_version), 'Recall', recall\n",
+        "FROM fraud_pipeline.ops.rule_test_results WHERE period = 'test' AND rule_id = 'ALL RULES'\n"
+      ]
+    },
+    {
+      "name": "latest_alerts",
+      "displayName": "latest_alerts",
+      "queryLines": [
+        "SELECT a.trans_ts, concat('****', c.card_last4) AS card, a.merchant, a.amount,\n",
+        "  concat(a.rule_id, ' v', a.rule_version) AS rule\n",
+        "FROM fraud_pipeline.gold.fraud_alerts a\n",
+        "JOIN fraud_pipeline.gold.fraud_rules r USING (rule_id, rule_version)\n",
+        "JOIN fraud_pipeline.gold.customers c ON a.card_id = c.card_id\n",
+        "WHERE r.is_active ORDER BY a.trans_ts DESC LIMIT 100\n"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "overview",
+      "displayName": "Overview",
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layout": [
+        {
+          "widget": {
+            "name": "intro",
+            "multilineTextboxSpec": {
+              "lines": [
+                "## Banking fraud detection pipeline\n",
+                "Synthetic card data (Sparkov, Kaggle), January 2019 to December 2020. Bad rows were added on purpose to test the pipeline."
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 6,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "k1",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "headline",
+                  "disaggregated": true,
+                  "fields": [
+                    {
+                      "name": "clean_transactions",
+                      "expression": "`clean_transactions`"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "clean_transactions",
+                  "displayName": "Clean transactions"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Clean transactions"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 2,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "k2",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "headline",
+                  "disaggregated": true,
+                  "fields": [
+                    {
+                      "name": "active_alerts",
+                      "expression": "`active_alerts`"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "active_alerts",
+                  "displayName": "Alerts from active rules"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Alerts from active rules"
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 2,
+            "width": 2,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "k3",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "headline",
+                  "disaggregated": true,
+                  "fields": [
+                    {
+                      "name": "open_quarantine",
+                      "expression": "`open_quarantine`"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "open_quarantine",
+                  "displayName": "Rows waiting in quarantine"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Rows waiting in quarantine"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 2,
+            "width": 2,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "k4",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "headline",
+                  "disaggregated": true,
+                  "fields": [
+                    {
+                      "name": "test_precision",
+                      "expression": "`test_precision`"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "test_precision",
+                  "displayName": "Precision, July to December 2020",
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "exact",
+                      "places": 1
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Precision, July to December 2020"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 4,
+            "width": 2,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "k5",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "headline",
+                  "disaggregated": true,
+                  "fields": [
+                    {
+                      "name": "test_recall",
+                      "expression": "`test_recall`"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "test_recall",
+                  "displayName": "Recall, July to December 2020",
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "exact",
+                      "places": 1
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Recall, July to December 2020"
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 4,
+            "width": 2,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "k6",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "headline",
+                  "disaggregated": true,
+                  "fields": [
+                    {
+                      "name": "tests_passed",
+                      "expression": "`tests_passed`"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "tests_passed",
+                  "displayName": "Reliability checks passed",
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "exact",
+                      "places": 1
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Reliability checks passed"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 4,
+            "width": 2,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "c1",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "monthly",
+                  "disaggregated": true,
+                  "fields": [
+                    {
+                      "name": "month",
+                      "expression": "`month`"
+                    },
+                    {
+                      "name": "transactions",
+                      "expression": "`transactions`"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "month",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "Month"
+                },
+                "y": {
+                  "fieldName": "transactions",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Transactions"
+                }
+              },
+              "mark": {
+                "colors": [
+                  "#257de0"
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Transactions per month",
+                "showDescription": false,
+                "description": ""
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 6,
+            "width": 3,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "c2",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "monthly",
+                  "disaggregated": true,
+                  "fields": [
+                    {
+                      "name": "month",
+                      "expression": "`month`"
+                    },
+                    {
+                      "name": "flagged",
+                      "expression": "`flagged`"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "month",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "Month"
+                },
+                "y": {
+                  "fieldName": "flagged",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Flagged transactions"
+                }
+              },
+              "mark": {
+                "colors": [
+                  "#257de0"
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Transactions flagged per month",
+                "showDescription": false,
+                "description": ""
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 6,
+            "width": 3,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "c3",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "bad_rows",
+                  "disaggregated": true,
+                  "fields": [
+                    {
+                      "name": "issue",
+                      "expression": "`issue`"
+                    },
+                    {
+                      "name": "row_count",
+                      "expression": "`row_count`"
+                    },
+                    {
+                      "name": "stage",
+                      "expression": "`stage`"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "issue",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "Issue"
+                },
+                "y": {
+                  "fieldName": "row_count",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Rows"
+                },
+                "color": {
+                  "fieldName": "stage",
+                  "displayName": "Stage",
+                  "scale": {
+                    "type": "categorical",
+                    "mappings": [
+                      {
+                        "value": "Added",
+                        "color": "#257de0"
+                      },
+                      {
+                        "value": "Handled",
+                        "color": "#f47230"
+                      }
+                    ]
+                  }
+                },
+                "label": {
+                  "show": true
+                }
+              },
+              "mark": {
+                "layout": "group"
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Test rows added and handled correctly",
+                "showDescription": true,
+                "description": "Handled means quarantined, skipped as a copy, or (for late rows) loaded."
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 12,
+            "width": 3,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "c4",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "rule_quality",
+                  "disaggregated": true,
+                  "fields": [
+                    {
+                      "name": "version",
+                      "expression": "`version`"
+                    },
+                    {
+                      "name": "score",
+                      "expression": "`score`"
+                    },
+                    {
+                      "name": "measure",
+                      "expression": "`measure`"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "version",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "Rules"
+                },
+                "y": {
+                  "fieldName": "score",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Score",
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "exact",
+                      "places": 1
+                    }
+                  }
+                },
+                "color": {
+                  "fieldName": "measure",
+                  "displayName": "Measure",
+                  "scale": {
+                    "type": "categorical",
+                    "mappings": [
+                      {
+                        "value": "Precision",
+                        "color": "#257de0"
+                      },
+                      {
+                        "value": "Recall",
+                        "color": "#f47230"
+                      }
+                    ]
+                  }
+                },
+                "label": {
+                  "show": true
+                }
+              },
+              "mark": {
+                "layout": "group"
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Rule quality on unseen months",
+                "showDescription": true,
+                "description": "Version 1: four starting guesses. Version 2: chosen on earlier months."
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 12,
+            "width": 3,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "t1",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "latest_alerts",
+                  "disaggregated": true,
+                  "fields": [
+                    {
+                      "name": "trans_ts",
+                      "expression": "`trans_ts`"
+                    },
+                    {
+                      "name": "card",
+                      "expression": "`card`"
+                    },
+                    {
+                      "name": "merchant",
+                      "expression": "`merchant`"
+                    },
+                    {
+                      "name": "amount",
+                      "expression": "`amount`"
+                    },
+                    {
+                      "name": "rule",
+                      "expression": "`rule`"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "trans_ts",
+                    "displayName": "Time"
+                  },
+                  {
+                    "fieldName": "card",
+                    "displayName": "Card"
+                  },
+                  {
+                    "fieldName": "merchant",
+                    "displayName": "Merchant"
+                  },
+                  {
+                    "fieldName": "amount",
+                    "displayName": "Amount"
+                  },
+                  {
+                    "fieldName": "rule",
+                    "displayName": "Rule"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Latest alerts"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 18,
+            "width": 6,
+            "height": 7
+          }
+        }
+      ]
+    }
+  ]
+}
