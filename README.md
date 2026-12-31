@@ -2,6 +2,8 @@
 
 **A Databricks pipeline that is deliberately given bad data, and proves it can handle it.**
 
+**[Open the dashboard](https://banking-fraud-pipeline-xyz.streamlit.app)** (saved results from a Databricks run)
+
 It loads monthly card transaction files, cleans and masks them, sends bad rows to quarantine with a reason, and raises fraud alerts from versioned rules.
 
 `Databricks` `PySpark` `SQL` `Delta Lake` `Unity Catalog` `Auto Loader` `Structured Streaming` `Lakeflow Jobs` `GitHub Actions`
