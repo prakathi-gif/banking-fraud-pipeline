@@ -1,0 +1,11 @@
+issue,stage,row_count
+negative amount,Added,7370
+missing card,Added,5663
+late,Added,7839
+duplicate,Added,18542
+missing amount,Added,5460
+negative amount,Handled,7370
+missing card,Handled,5663
+late,Handled,7839
+duplicate,Handled,18542
+missing amount,Handled,5460

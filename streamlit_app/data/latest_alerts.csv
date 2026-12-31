@@ -1,0 +1,101 @@
+trans_ts,card,merchant,amount,rule
+2020-12-31T23:30:29.000Z,****6996,Gleason-Macejkovic,1164.37,R5 v3
+2020-12-31T23:30:29.000Z,****6996,Gleason-Macejkovic,1164.37,R4 v3
+2020-12-31T23:26:42.000Z,****4816,Crooks and Sons,302.79,R5 v3
+2020-12-31T22:49:09.000Z,****8484,Jast-McDermott,516.74,R5 v3
+2020-12-31T22:36:21.000Z,****4402,Gleason-Macejkovic,850.87,R4 v3
+2020-12-31T22:36:21.000Z,****4402,Gleason-Macejkovic,850.87,R5 v3
+2020-12-31T03:51:22.000Z,****9288,Herman Inc,715.78,R5 v3
+2020-12-31T03:51:22.000Z,****9288,Herman Inc,715.78,R4 v3
+2020-12-31T03:21:50.000Z,****2231,"Langworth, Boehm and Gulgowski",965.86,R5 v3
+2020-12-31T03:21:50.000Z,****2231,"Langworth, Boehm and Gulgowski",965.86,R4 v3
+2020-12-31T03:06:41.000Z,****1492,Mante Group,940.08,R5 v3
+2020-12-31T03:06:41.000Z,****1492,Mante Group,940.08,R4 v3
+2020-12-31T01:48:05.000Z,****0186,Dooley-Thompson,1351.20,R5 v3
+2020-12-31T01:48:05.000Z,****0186,Dooley-Thompson,1351.20,R4 v3
+2020-12-31T01:46:18.000Z,****2243,Kilback and Sons,437.47,R5 v3
+2020-12-31T00:08:32.000Z,****4925,Jaskolski-Vandervort,2045.37,R5 v3
+2020-12-31T00:08:32.000Z,****4925,Jaskolski-Vandervort,2045.37,R4 v3
+2020-12-30T23:21:11.000Z,****6900,"Romaguera, Cruickshank and Greenholt",3186.70,R5 v3
+2020-12-30T23:21:11.000Z,****6900,"Romaguera, Cruickshank and Greenholt",3186.70,R4 v3
+2020-12-30T22:48:21.000Z,****7467,Berge-Hills,317.42,R5 v3
+2020-12-30T03:01:10.000Z,****8733,"Reichert, Rowe and Mraz",572.44,R5 v3
+2020-12-30T02:59:47.000Z,****9288,Haley Group,415.28,R5 v3
+2020-12-30T02:29:50.000Z,****1389,Bashirian Group,1060.92,R5 v3
+2020-12-30T02:29:50.000Z,****1389,Bashirian Group,1060.92,R4 v3
+2020-12-30T00:56:03.000Z,****2102,Mayert Group,749.52,R4 v3
+2020-12-30T00:56:03.000Z,****2102,Mayert Group,749.52,R5 v3
+2020-12-30T00:14:14.000Z,****4880,"Baumbach, Feeney and Morar",613.65,R5 v3
+2020-12-29T23:56:53.000Z,****4914,Morissette PLC,556.51,R5 v3
+2020-12-29T23:38:22.000Z,****6166,Torphy-Goyette,595.35,R5 v3
+2020-12-29T23:18:41.000Z,****1637,Mayert Group,1324.59,R4 v3
+2020-12-29T23:18:41.000Z,****1637,Mayert Group,1324.59,R5 v3
+2020-12-29T22:57:48.000Z,****7185,"Wiza, Schaden and Stark",1141.67,R5 v3
+2020-12-29T22:57:48.000Z,****7185,"Wiza, Schaden and Stark",1141.67,R4 v3
+2020-12-29T22:43:25.000Z,****2877,"Watsica, Haag and Considine",572.03,R5 v3
+2020-12-29T22:27:33.000Z,****5942,Friesen Inc,548.36,R5 v3
+2020-12-29T22:25:54.000Z,****2990,"Nitzsche, Kessler and Wolff",652.35,R4 v3
+2020-12-29T22:25:54.000Z,****2990,"Nitzsche, Kessler and Wolff",652.35,R5 v3
+2020-12-29T02:45:10.000Z,****2641,Jast-McDermott,563.69,R5 v3
+2020-12-29T01:05:21.000Z,****0989,Pouros-Conroy,1202.17,R4 v3
+2020-12-29T01:05:21.000Z,****0989,Pouros-Conroy,1202.17,R5 v3
+2020-12-29T01:02:09.000Z,****2582,"Nitzsche, Kessler and Wolff",1332.33,R4 v3
+2020-12-29T01:02:09.000Z,****2582,"Nitzsche, Kessler and Wolff",1332.33,R5 v3
+2020-12-29T00:45:56.000Z,****8417,Roberts-Beahan,505.49,R5 v3
+2020-12-28T23:52:04.000Z,****1506,Morissette PLC,687.04,R5 v3
+2020-12-28T23:52:04.000Z,****1506,Morissette PLC,687.04,R4 v3
+2020-12-28T23:47:21.000Z,****3756,"Willms, Kris and Bergnaum",1068.23,R5 v3
+2020-12-28T23:47:21.000Z,****3756,"Willms, Kris and Bergnaum",1068.23,R4 v3
+2020-12-28T23:40:08.000Z,****5369,"Reichert, Rowe and Mraz",644.37,R5 v3
+2020-12-28T23:24:17.000Z,****4616,Barrows PLC,872.22,R5 v3
+2020-12-28T23:24:17.000Z,****4616,Barrows PLC,872.22,R4 v3
+2020-12-28T23:09:36.000Z,****0136,Quitzon-Goyette,314.25,R5 v3
+2020-12-28T22:45:51.000Z,****2105,"Becker, Harris and Harvey",341.50,R5 v3
+2020-12-28T02:50:06.000Z,****6717,McCullough LLC,521.16,R5 v3
+2020-12-28T02:12:46.000Z,****8733,Howe PLC,356.17,R5 v3
+2020-12-28T01:54:45.000Z,****6731,Jaskolski-Vandervort,537.36,R5 v3
+2020-12-27T23:43:24.000Z,****3886,Towne LLC,394.77,R5 v3
+2020-12-27T23:29:56.000Z,****5425,"Altenwerth, Cartwright and Koss",791.93,R5 v3
+2020-12-27T23:29:56.000Z,****5425,"Altenwerth, Cartwright and Koss",791.93,R4 v3
+2020-12-27T23:02:28.000Z,****6329,Sporer-Keebler,460.32,R5 v3
+2020-12-27T22:29:02.000Z,****3386,"Schroeder, Wolff and Hermiston",1616.82,R5 v3
+2020-12-27T22:29:02.000Z,****3386,"Schroeder, Wolff and Hermiston",1616.82,R4 v3
+2020-12-27T22:24:32.000Z,****6474,"Bahringer, Osinski and Block",328.54,R5 v3
+2020-12-27T03:38:35.000Z,****4754,Wisozk and Sons,414.60,R5 v3
+2020-12-27T02:34:41.000Z,****4898,Herman Inc,425.22,R5 v3
+2020-12-27T01:56:19.000Z,****9043,"Rippin, Kub and Mann",588.47,R5 v3
+2020-12-27T01:21:24.000Z,****5038,McGlynn-Jaskolski,762.09,R4 v3
+2020-12-27T01:21:24.000Z,****5038,McGlynn-Jaskolski,762.09,R5 v3
+2020-12-27T00:00:08.000Z,****7121,"Streich, Dietrich and Barton",843.12,R4 v3
+2020-12-27T00:00:08.000Z,****7121,"Streich, Dietrich and Barton",843.12,R5 v3
+2020-12-26T23:39:49.000Z,****4754,"Stanton, Jakubowski and Baumbach",652.72,R4 v3
+2020-12-26T23:39:49.000Z,****4754,"Stanton, Jakubowski and Baumbach",652.72,R5 v3
+2020-12-26T23:32:37.000Z,****5790,"Baumbach, Feeney and Morar",720.10,R5 v3
+2020-12-26T23:32:37.000Z,****5790,"Baumbach, Feeney and Morar",720.10,R4 v3
+2020-12-26T23:27:57.000Z,****2684,"Kuhic, Bins and Pfeffer",1782.53,R4 v3
+2020-12-26T23:27:57.000Z,****2684,"Kuhic, Bins and Pfeffer",1782.53,R5 v3
+2020-12-26T23:27:41.000Z,****0042,"Langworth, Boehm and Gulgowski",557.14,R5 v3
+2020-12-26T22:29:30.000Z,****2630,Lynch Ltd,825.64,R4 v3
+2020-12-26T22:29:30.000Z,****2630,Lynch Ltd,825.64,R5 v3
+2020-12-26T22:03:31.000Z,****3100,Stiedemann Inc,419.61,R5 v3
+2020-12-26T03:34:50.000Z,****0030,McCullough LLC,404.93,R5 v3
+2020-12-26T03:25:58.000Z,****5096,Turner and Sons,495.03,R5 v3
+2020-12-26T02:22:19.000Z,****9801,Halvorson Group,467.67,R5 v3
+2020-12-26T00:08:17.000Z,****0597,Stamm-Rodriguez,392.66,R5 v3
+2020-12-25T23:05:02.000Z,****3451,Gibson-Deckow,460.22,R5 v3
+2020-12-25T22:52:01.000Z,****4695,Renner Ltd,302.13,R5 v3
+2020-12-25T22:28:08.000Z,****9051,"Haley, Jewess and Bechtelar",643.36,R5 v3
+2020-12-25T22:07:21.000Z,****2597,Dooley Inc,2753.28,R4 v3
+2020-12-25T22:07:21.000Z,****2597,Dooley Inc,2753.28,R5 v3
+2020-12-25T03:11:09.000Z,****2231,Smith-Stokes,440.35,R5 v3
+2020-12-25T03:08:32.000Z,****9344,"Haley, Jewess and Bechtelar",1142.67,R5 v3
+2020-12-25T03:08:32.000Z,****9344,"Haley, Jewess and Bechtelar",1142.67,R4 v3
+2020-12-25T02:32:39.000Z,****2401,Flatley Group,441.70,R5 v3
+2020-12-25T02:11:56.000Z,****9474,Medhurst PLC,947.19,R4 v3
+2020-12-25T02:11:56.000Z,****9474,Medhurst PLC,947.19,R5 v3
+2020-12-25T01:50:25.000Z,****5588,Block-Parisian,822.32,R5 v3
+2020-12-25T01:50:25.000Z,****5588,Block-Parisian,822.32,R4 v3
+2020-12-25T01:18:33.000Z,****4695,Botsford Ltd,680.62,R4 v3
+2020-12-25T01:18:33.000Z,****4695,Botsford Ltd,680.62,R5 v3
+2020-12-25T01:06:18.000Z,****4947,Roberts-Beahan,414.68,R5 v3
+2020-12-25T00:43:40.000Z,****4674,Flatley-Durgan,797.16,R5 v3
